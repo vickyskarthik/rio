@@ -279,6 +279,10 @@ protected:
   bool estimate_extrinsics_;
   bool use_reduced_radar_clone_;
   bool estimated_extrinsics_error_att_;
+
+  // --- Robust Student's t EKF ---
+  bool   use_student_t_filter_ = false;  // replace hard Mahalanobis gate
+  double student_t_dof_        = 3.0;    // nu: 1=Cauchy, inf=Gaussian
 };
 
 template <typename ConfigContainingEkfRioConfig>
@@ -291,6 +295,13 @@ bool XRioFilter::configure(ConfigContainingEkfRioConfig& config)
   estimate_extrinsics_            = config.estimate_extrinsics;
   use_reduced_radar_clone_        = config.use_reduced_radar_clone;
   estimated_extrinsics_error_att_ = config.estimated_extrinsics_error_att;
+
+  // Robust Student's t EKF
+  use_student_t_filter_ = config.use_student_t_filter;
+  student_t_dof_        = config.student_t_dof;
+  if (use_student_t_filter_)
+    ROS_INFO_STREAM(kStreamingPrefix << "Robust Student's t EKF ENABLED. nu=" << student_t_dof_);
+
   return success;
 }
 

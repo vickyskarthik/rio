@@ -449,25 +449,60 @@ bool XRioFilter::updateWithOutlierRejection(const Vector& r,
                                             const Real& outlier_rejection_thresh,
                                             const std::string& failure_log_msg)
 {
-  if (outlier_rejection_thresh > 0.00001)
-  {
-    const Real gamma = r.transpose() * (H * getCovarianceMatrix() * H.transpose() + R).inverse() * r;
-    boost::math::chi_squared chiSquaredDist(chi_squared_dof);
-    const double gamma_thresh = boost::math::quantile(chiSquaredDist, 1 - outlier_rejection_thresh);
+  // Precompute Mahalanobis distance squared: gamma = r^T * (HPH^T + R)^{-1} * r
+  const Matrix S     = H * getCovarianceMatrix() * H.transpose() + R;
+  const Real   gamma = (r.transpose() * S.inverse() * r).value();
 
-    if (gamma < gamma_thresh)
-    {
-      kfUpdate(r, H, R);
-    }
-    else
-    {
-      ROS_INFO_STREAM(kStreamingPrefix << failure_log_msg);
-      return false;
-    }
+  if (use_student_t_filter_)
+  {
+    // ------------------------------------------------------------------
+    // Robust Student's t EKF  (Huang et al., IEEE T-SP 2017)
+    // ------------------------------------------------------------------
+    // The Gaussian measurement noise R is replaced by a Student's t
+    // distribution with nu degrees of freedom, leading to heavier tails.
+    // Dynamic objects and multipath produce large residuals (gamma >> d)
+    // and are automatically downweighted rather than hard-rejected.
+    //
+    // Closed-form single-iteration solution:
+    //   w = (nu + d) / (nu + gamma)     (d = measurement DOF)
+    //   R_robust = R / w
+    //
+    // When gamma >> d (outlier): w << 1  ->  R inflated  ->  weak update
+    // When gamma ~  d (inlier):  w ~ 1   ->  R unchanged ->  normal update
+    // Cap w at 1.0: never inflate trust beyond nominal covariance.
+    // ------------------------------------------------------------------
+    const double nu = student_t_dof_;
+    const double d  = static_cast<double>(chi_squared_dof);
+    const double w  = std::min(1.0, (nu + d) / (nu + gamma));
+    const Matrix R_robust = R / w;
+
+    ROS_DEBUG_STREAM(kStreamingPrefix << "Student-t: gamma=" << gamma
+                                      << "  w=" << w << "  R_scale=" << 1.0 / w);
+    kfUpdate(r, H, R_robust);
+    return true;
   }
   else
   {
-    kfUpdate(r, H, R);
+    // Original hard Mahalanobis gate
+    if (outlier_rejection_thresh > 0.00001)
+    {
+      boost::math::chi_squared chiSquaredDist(chi_squared_dof);
+      const double gamma_thresh = boost::math::quantile(chiSquaredDist, 1 - outlier_rejection_thresh);
+
+      if (gamma < gamma_thresh)
+      {
+        kfUpdate(r, H, R);
+      }
+      else
+      {
+        ROS_INFO_STREAM(kStreamingPrefix << failure_log_msg);
+        return false;
+      }
+    }
+    else
+    {
+      kfUpdate(r, H, R);
+    }
+    return true;
   }
-  return true;
 }

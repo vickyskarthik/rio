@@ -46,6 +46,16 @@ def configure(gen):
     radar.add("use_diagonal_noise", bool_t, 0, "Use only the diagonal of the estimated covariance instead of the full matrix", False)
     radar.add("estimated_extrinsics_error_att", bool_t, 0, "", False)
 
+    # --- Robust Student's t EKF ---
+    robust = gen.add_group("Robust Student t EKF")
+    robust.add("use_student_t_filter", bool_t, 0,
+               "Replace hard Mahalanobis gate with Student t downweighting. "
+               "Outliers inflate R instead of being discarded.", False)
+    robust.add("student_t_dof", double_t, 0,
+               "Degrees of freedom nu. Lower=heavier tails=more robust. "
+               "Recommended: 3. Limit 100~=Gaussian.",
+               3.0, 1.0, 100.0)
+
     # initial nominal states
     initial_nominal_states = gen.add_group("Initial Nominal States")
     initial_nominal_states.add("p_0_x", double_t, 0, "initial pos x^n in [m]", 0, -100, +100)
