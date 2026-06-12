@@ -183,5 +183,9 @@ private:
   std::string radar_frame_id_ = "";
 
   nav_msgs::Path pose_path_;
+
+  /// Timestamp of the last accepted Manhattan-yaw update (for ddop_gated mode).
+  /// Initialised to a large negative value so the first scan always has g_k = 1.
+  double t_last_yaw_accepted_ = -1e9;
 };
 }  // namespace rio

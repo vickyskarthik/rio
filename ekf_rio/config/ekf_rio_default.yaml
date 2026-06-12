@@ -75,6 +75,9 @@ sigma_v_r: 0.125  # noise of v_r measurement used for the refinement
 model_noise_offset_deg: 2.0 # min model noise
 model_noise_scale_deg: 10.0 # scale model noise
 dop_noise_scale: 0.0  # DOP geometry penalty: 0=disabled (baseline). Set alpha>0 to inflate P_v_r for degenerate scans.
+use_lsq_mode: False   # H1 ablation: raw LSQ covariance + eps*I, no floor offset (lsq mode).
+use_ddop_gated: False # H4 test: gate DDOP penalty on recent yaw-update activity.
+gate_tau_sec: 1.0     # ddop_gated suppression window [s] after an accepted yaw update.
 
 # Initialization
 T_init: 10

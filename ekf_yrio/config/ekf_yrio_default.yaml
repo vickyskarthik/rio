@@ -62,6 +62,9 @@ success_prob: 0.999
 N_ransac_points: 3
 inlier_thresh: 0.15
 dop_noise_scale: 0.0  # DOP geometry penalty: 0=disabled (baseline). Set alpha>0 to inflate P_v_r for degenerate scans.
+use_lsq_mode: False   # H1 ablation: raw LSQ covariance + eps*I, no floor offset (lsq mode).
+use_ddop_gated: False # H4 test: gate DDOP penalty on recent yaw-update activity.
+gate_tau_sec: 1.0     # ddop_gated suppression window [s] after an accepted yaw update.
 
 # radar yaw
 yaw_aiding_min_snr_detection: 5

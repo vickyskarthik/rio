@@ -213,6 +213,9 @@ private:
 
   nav_msgs::Path pose_path_;
 
+  /// Timestamp of the last accepted Manhattan-yaw update (for ddop_gated mode).
+  double t_last_yaw_accepted_ = -1e9;
+
   // noise generator for sim mode
   std::default_random_engine noise_gen_;
   std::normal_distribution<double> noise_acc_;

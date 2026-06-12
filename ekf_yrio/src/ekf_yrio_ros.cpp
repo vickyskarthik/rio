@@ -374,6 +374,21 @@ void EkfYRioRos::iterate()
             Vector3 v_r, sigma_v_r;
             profiler_.start("estimate_radar_velocity");
 
+            // ── ddop_gated: set effective alpha for this scan ──────────────────────
+            if (config_.use_ddop_gated && config_.dop_noise_scale > 0.0)
+            {
+              const double t_now = radar_data_msg.header.stamp.toSec();
+              const double g_k   = (t_last_yaw_accepted_ < -1e8 ||
+                                    (t_now - t_last_yaw_accepted_) > config_.gate_tau_sec)
+                                   ? 1.0 : 0.0;
+              radar_ego_velocity_.setDopAlphaOverride(g_k * config_.dop_noise_scale);
+              ROS_INFO_STREAM(kStreamingPrefix << "GATE_STATE: t=" << t_now
+                              << "  t_last_yaw=" << t_last_yaw_accepted_
+                              << "  g_k=" << g_k
+                              << "  alpha_eff=" << g_k * config_.dop_noise_scale);
+            }
+            // ── end gate logic ────────────────────────────────────────────────────────────
+
             sensor_msgs::PointCloud2 inlier_radar_scan;
             if (radar_ego_velocity_.estimate(radar_data_msg, v_r, sigma_v_r, inlier_radar_scan))
             {
@@ -408,6 +423,7 @@ void EkfYRioRos::iterate()
                   if (yaw_inlier)
                   {
                     pub_radar_yaw_inlier_.publish(yaw_inlier_pcl_msg);
+                    t_last_yaw_accepted_ = radar_data_msg.header.stamp.toSec();  // for ddop_gated
                   }
                 }
               }
