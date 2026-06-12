@@ -453,6 +453,14 @@ bool XRioFilter::updateWithOutlierRejection(const Vector& r,
   const Matrix S     = H * getCovarianceMatrix() * H.transpose() + R;
   const Real   gamma = (r.transpose() * S.inverse() * r).value();
 
+  // ── NIS logging (thesis Ch5 consistency analysis) ─────────────────────
+  // printf used (not ROS_INFO) — x_rio runs in batch mode; ROS_INFO goes to
+  // the per-node log file, not roslaunch stdout. printf goes to stdout.
+  if (chi_squared_dof == 3)  // Doppler velocity updates only (not yaw/baro)
+    printf("[XRioFilter] NIS_UPDATE: nis=%.6f  dof=%d  trace_R=%.6f  r_norm=%.6f\n",
+           (double)gamma, chi_squared_dof, (double)R.trace(), (double)r.norm());
+  // ── end NIS logging ───────────────────────────────────────────────────
+
   if (use_student_t_filter_)
   {
     // ------------------------------------------------------------------

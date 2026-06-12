@@ -17,6 +17,7 @@
 #include <math.h>
 #include <numeric>
 
+#include <std_msgs/Float64.h>
 #include <geometry_msgs/TransformStamped.h>
 #include <rosbag/bag.h>
 #include <rosbag/view.h>
@@ -55,6 +56,7 @@ EkfRioRos::EkfRioRos(ros::NodeHandle& nh) : initialized_{false}
   pub_pose_              = nh.advertise<geometry_msgs::PoseStamped>("pose", 1);
   pub_twist_             = nh.advertise<geometry_msgs::TwistStamped>("twist", 1);
   pub_radar_scan_inlier_ = nh.advertise<sensor_msgs::PointCloud2>("radar_scan_inlier", 10);
+  pub_radar_cond_        = nh.advertise<std_msgs::Float64>("radar_cond", 10);
 
   if (config_.republish_ground_truth)
   {
@@ -419,6 +421,10 @@ void EkfRioRos::iterate()
               profiler_.stop("radar_velocity_kf_update");
 
               pub_radar_scan_inlier_.publish(inlier_radar_scan);
+
+              std_msgs::Float64 cond_msg;
+              cond_msg.data = radar_ego_velocity_.getLastConditionNumber();
+              pub_radar_cond_.publish(cond_msg);
             }
 
             ROS_DEBUG_STREAM(kStreamingPrefix << "Removing radar clone with time stamp: "

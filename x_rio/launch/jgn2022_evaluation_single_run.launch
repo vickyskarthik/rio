@@ -14,6 +14,7 @@
     <arg name="radar_yaw_update"/>
     <arg name="altimeter_update"/>
     <arg name="config"/>
+    <arg name="dop_noise_scale" default="0.0"/>
 
     <param name="use_sim_time" value="False" type="bool"/>
     <arg name="calibration" default="$(arg dataset_dir)/calib"/>
@@ -44,6 +45,7 @@
         <param name="topic_baro_altimeter" value="/sensor_platform/baro" type="str"/>
 
         <param name="n_radar" value="$(arg n_radar)" type="int"/>
+        <param name="dop_noise_scale" value="$(arg dop_noise_scale)" type="double"/>
     </node>
 
     <node pkg="x_rio" type="evaluate_ground_truth.py" name="evaluate_ground_truth_$(arg ID)" output="screen" clear_params="true" required="True">

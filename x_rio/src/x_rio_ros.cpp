@@ -16,6 +16,7 @@
 
 #include <math.h>
 
+#include <std_msgs/Float64.h>
 #include <geometry_msgs/TransformStamped.h>
 #include <rosbag/bag.h>
 #include <rosbag/view.h>
@@ -57,6 +58,7 @@ XRioRos::XRioRos(ros::NodeHandle& nh) : nh_{nh}, initialized_{false}, yaw_aiding
   pub_twist_               = nh.advertise<geometry_msgs::TwistStamped>("twist", 1);
   pub_combined_radar_scan_ = nh.advertise<sensor_msgs::PointCloud2>("combined_radar_scan", 10);
   pub_radar_yaw_inlier_    = nh.advertise<sensor_msgs::PointCloud2>("yaw_inlier", 10);
+  pub_radar_cond_          = nh.advertise<std_msgs::Float64>("radar_cond", 10);
 
   if (config_.republish_ground_truth)
   {
@@ -534,6 +536,10 @@ void XRioRos::iterateRadarScan()
                 inlier_radar_scan_msg.header = radar_data_msg.header;
 
                 pubs_radar_scan_inlier_.at(radar_data.first).publish(inlier_radar_scan_msg);
+
+              std_msgs::Float64 cond_msg;
+              cond_msg.data = radar_ego_velocity_.getLastConditionNumber();
+              pub_radar_cond_.publish(cond_msg);
 
                 auto T_n_r = std::shared_ptr<Isometry>(
                     new Isometry(radar_clone_state.nav_sol.getPose() * radar_clone_state.T_b_r));

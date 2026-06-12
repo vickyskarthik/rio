@@ -11,6 +11,7 @@
 
     <arg name="altimeter_update"/>
     <arg name="enable_yaw_aiding"/>
+    <arg name="dop_noise_scale" default="0.0"/>
 
     <param name="use_sim_time" value="False" type="bool"/>
 
@@ -31,6 +32,7 @@
         <param name="b_0_w_z_deg" value="-0.1" type="double"/>
         <param name="altimeter_update" value="$(arg altimeter_update)" type="bool"/>
         <param name="enable_yaw_aiding" value="$(arg enable_yaw_aiding)" type="bool"/>
+        <param name="dop_noise_scale" value="$(arg dop_noise_scale)" type="double"/>
     </node>
 
     <node pkg="ekf_yrio" type="evaluate_ground_truth.py" name="evaluate_ground_truth" output="screen" clear_params="true" required="True">

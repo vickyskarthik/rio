@@ -254,10 +254,19 @@ bool EkfRioFilter::updateRadarEgoVelocity(const Vector3 v_r,
   // outlier rejection
   if (outlier_rejection_thresh > 0.001)
   {
-    const Real gamma =
-        r.transpose() * (H * getCovarianceMatrix() * H.transpose() + Matrix(R_diag.asDiagonal())).inverse() * r;
+    const Matrix S        = H * getCovarianceMatrix() * H.transpose() + Matrix(R_diag.asDiagonal());
+    const Real gamma      = r.transpose() * S.inverse() * r;
     boost::math::chi_squared chiSquaredDist(3.0);
     const double gamma_thresh = boost::math::quantile(chiSquaredDist, 1 - outlier_rejection_thresh);
+
+    // ── NIS logging (thesis Ch5 consistency analysis) ─────────────────────
+    const Real trace_R = R_diag.sum();
+    ROS_INFO_STREAM(kStreamingPrefix << "DOPPLER_NIS: nis=" << gamma
+                                     << "  thresh=" << gamma_thresh
+                                     << "  accepted=" << (gamma < gamma_thresh ? 1 : 0)
+                                     << "  trace_R=" << trace_R
+                                     << "  r_norm=" << r.norm());
+    // ── end NIS logging ───────────────────────────────────────────────────
 
     if (gamma < gamma_thresh)
     {

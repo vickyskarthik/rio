@@ -176,6 +176,16 @@ public:
     return false;
   }
 
+  /**
+   * @brief Returns the estimated radar-IMU time offset [s] (temporal calibration)
+   */
+  double getTemporalOffset() const { return t_d_est_; }
+
+  /**
+   * @brief Returns the std of the temporal offset estimate [s]
+   */
+  double getTemporalOffsetStd() const { return std::sqrt(P_td_); }
+
   bool getFullRadarState(const uint radar_id, FullRadarCloneState& radar_clone_state, uint& clone_state_id) const
   {
     assert(radar_id < radar_extrinsics_.size());
@@ -280,9 +290,16 @@ protected:
   bool use_reduced_radar_clone_;
   bool estimated_extrinsics_error_att_;
 
+  // --- Novel: Decoupled 1D temporal calibration ---
+  bool   enable_temporal_calib_  = false;
+  double t_d_est_                = 0.0;    // estimated time offset t_d [s]
+  double P_td_                   = 0.01;   // variance of t_d [s^2]
+  double q_td_                   = 1.0e-6; // process noise PSD [s^2/step]
+  Vector3 last_a_n_b_            = Vector3::Zero();  // last NED accel [m/s^2]
+
   // --- Robust Student's t EKF ---
-  bool   use_student_t_filter_ = false;  // replace hard Mahalanobis gate
-  double student_t_dof_        = 3.0;    // nu: 1=Cauchy, inf=Gaussian
+  bool   use_student_t_filter_ = false;
+  double student_t_dof_        = 3.0;   // nu: lower = heavier tails
 };
 
 template <typename ConfigContainingEkfRioConfig>
@@ -295,6 +312,16 @@ bool XRioFilter::configure(ConfigContainingEkfRioConfig& config)
   estimate_extrinsics_            = config.estimate_extrinsics;
   use_reduced_radar_clone_        = config.use_reduced_radar_clone;
   estimated_extrinsics_error_att_ = config.estimated_extrinsics_error_att;
+
+  // Novel: temporal calibration
+  enable_temporal_calib_ = config.enable_temporal_calib;
+  q_td_                  = config.temporal_calib_process_noise;
+  if (enable_temporal_calib_)
+  {
+    const double init_std = config.temporal_calib_init_std_s;
+    P_td_ = init_std * init_std;
+    ROS_INFO_STREAM(kStreamingPrefix << "Temporal calibration ENABLED. init_std=" << init_std << "s");
+  }
 
   // Robust Student's t EKF
   use_student_t_filter_ = config.use_student_t_filter;

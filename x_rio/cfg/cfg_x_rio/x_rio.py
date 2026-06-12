@@ -46,14 +46,28 @@ def configure(gen):
     radar.add("use_diagonal_noise", bool_t, 0, "Use only the diagonal of the estimated covariance instead of the full matrix", False)
     radar.add("estimated_extrinsics_error_att", bool_t, 0, "", False)
 
+    # --- Novel: Adaptive Noise Scaling (inlier-ratio based) ---
+    radar.add("adaptive_noise_scale", double_t, 0,
+              "Scale P_v_r by (1 + k*(1-inlier_ratio)). 0=disabled. Larger values penalise low inlier scans more.",
+              2.0, 0.0, 50.0)
+
+    # --- Novel: Decoupled Temporal Calibration ---
+    temporal = gen.add_group("Temporal Calibration")
+    temporal.add("enable_temporal_calib", bool_t, 0,
+                 "Enable decoupled 1D EKF estimation of radar-IMU time offset t_d", False)
+    temporal.add("temporal_calib_init_std_s", double_t, 0,
+                 "Initial std of temporal calibration state [s]", 0.05, 0.0, 1.0)
+    temporal.add("temporal_calib_process_noise", double_t, 0,
+                 "Process noise PSD for t_d random walk [s^2/step]", 1e-6, 0.0, 1e-3)
+
     # --- Robust Student's t EKF ---
     robust = gen.add_group("Robust Student t EKF")
     robust.add("use_student_t_filter", bool_t, 0,
                "Replace hard Mahalanobis gate with Student t downweighting. "
-               "Outliers inflate R instead of being discarded.", False)
+               "Outliers inflate R rather than being discarded.", False)
     robust.add("student_t_dof", double_t, 0,
-               "Degrees of freedom nu. Lower=heavier tails=more robust. "
-               "Recommended: 3. Limit 100~=Gaussian.",
+               "Degrees of freedom nu. Lower = heavier tails = more robust. "
+               "3=recommended, 100=approx Gaussian.",
                3.0, 1.0, 100.0)
 
     # initial nominal states
